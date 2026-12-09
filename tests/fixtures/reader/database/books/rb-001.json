@@ -1,0 +1,13 @@
+{
+  "bookId": "rb-001",
+  "title": "星河挽歌",
+  "author": "林晚舟",
+  "readingStatus": "阅读完",
+  "noteCount": 99,
+  "progress": { "chapter": 20, "position": 12345, "percent": 100 },
+  "notes": [
+    { "noteId": "n-001-1", "chapter": 3, "content": "多年以后，面对星图……", "kind": "highlight", "isDeleted": false, "createdAt": "2026-11-20T10:00:00Z" },
+    { "noteId": "n-001-2", "chapter": 7, "content": "石板的预言", "kind": "note", "isDeleted": false, "createdAt": "2026-11-21T11:00:00Z" },
+    { "noteId": "n-001-3", "chapter": 9, "content": "这条已删除，不该被数进去", "kind": "note", "isDeleted": true, "createdAt": "2026-11-22T12:00:00Z" }
+  ]
+}

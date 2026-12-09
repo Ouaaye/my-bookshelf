@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bookshelf.local/schemas/config.schema.json",
+  "title": "Config",
+  "description": "%APPDATA%\\MyBookShelf\\config.json。根目录可覆盖：BOOK_DIR / readerDataDirectory 走配置，测试用 --root / --reader-root 指沙箱。key 只留空配置位，不上传。",
+  "type": "object",
+  "required": [
+    "BOOK_DIR",
+    "readerDataDirectory",
+    "readerBaseUrl",
+    "port",
+    "role",
+    "deviceId",
+    "cacheLimit"
+  ],
+  "properties": {
+    "BOOK_DIR": {
+      "type": "string",
+      "description": "书库正本根目录，由用户在首次绑定引导/设置中选择（PATCH /api/settings 可改）。默认 %USERPROFILE%\\OneDrive\\Book 只是开箱兜底；沙箱用 --root 覆盖且不写回。查重范围锁死在此，镜像目录不进扫描器。"
+    },
+    "readerDataDirectory": {
+      "type": "string",
+      "description": "阅读器冷数据目录，默认 %USERPROFILE%\\OneDrive\\my-reading-data。书架只读。"
+    },
+    "readerBaseUrl": {
+      "type": "string",
+      "format": "uri",
+      "default": "http://127.0.0.1:5500/",
+      "description": "weread-web 深链基址；未启动时提示不代起服务"
+    },
+    "port": {
+      "type": "integer",
+      "default": 8752,
+      "const": 8752,
+      "description": "写死；被占判已有实例并退出，不换端口"
+    },
+    "role": {
+      "enum": [
+        "primary",
+        "secondary"
+      ],
+      "default": "primary"
+    },
+    "deviceId": {
+      "type": "string"
+    },
+    "cacheLimit": {
+      "type": "integer",
+      "default": 209715200,
+      "description": "cache\\ 上限字节数，默认 200MB；超限提示清理不自动删"
+    },
+    "snapshotDir": {
+      "type": "string",
+      "description": "OneDrive 快照目录，默认 <OneDrive>\\MyBookShelf\\ledger-snapshot\\"
+    },
+    "scanIntervalMinutes": {
+      "type": "integer",
+      "default": 30,
+      "description": "定时扫描；设置里可关"
+    },
+    "scanExtensions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\.[a-z0-9]{1,10}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "default": [
+        ".epub",
+        ".pdf",
+        ".mobi",
+        ".azw3",
+        ".fb2",
+        ".md",
+        ".txt",
+        ".docx",
+        ".rtf",
+        ".html"
+      ],
+      "description": "入库白名单扩展名（D42，12-03 拍板）：扫描器只收列表内扩展名的文件，白名单外（jpg/png/exe/xlsx 等）不入库；PATCH /api/settings 可自定义增删，值为小写带点扩展名、非空、去重。存量白名单外账本条目软隐藏（列表默认不返回），账本不删，改回配置即恢复。"
+    },
+    "cloudApiKey": {
+      "type": "string",
+      "default": "",
+      "description": "只留空配置位 + adapter 接口，第一版无 UI、默认空、不启用、不进 git"
+    },
+    "readingPartnerDir": {
+      "type": "string",
+      "default": "",
+      "description": "「阅读伙伴」产出目录（D47，D58 改默认未绑定），默认空串表示未绑定：用户在设置里显式绑定（PATCH /api/settings）后才可见产出入口，未绑定时 GET /api/partner/outputs 返回 available=false、items=[]；沙箱用 --partner-root 覆盖且不写回。书架对该目录纯只读：只 readdir+stat 文件名与 mtime/size，绝不读文件内容、绝不写回改名删除。校验要求存在、是目录、可枚举、非盘符根，且不与 BOOK_DIR 或 readerDataDirectory 重叠。"
+    }
+  }
+}

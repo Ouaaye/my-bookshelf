@@ -1,0 +1,20 @@
+{
+  "name": "mybookshelf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "My-BookShelf：本地书架管理系统。根包只放测试工具链，server 运行期零依赖（纯 Node 内建模块）。",
+  "scripts": {
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "test:e2e:headed": "node scripts/run-e2e.mjs --headed",
+    "test:e2e:ui": "node scripts/run-e2e.mjs --ui",
+    "test:e2e:report": "node scripts/run-e2e.mjs show-report",
+    "start": "node src/server/index.js",
+    "test:contract": "node tests/contract/contract-conformance.mjs",
+    "test:whitebox": "node tests/contract/readerVault-whitebox.mjs",
+    "test:ui:legacy": "node tests/legacy/cdp-ui.mjs",
+    "test:all": "npm run test:contract && npm run test:whitebox && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

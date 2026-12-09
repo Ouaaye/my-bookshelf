@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF8F1">
+<title>我的书架</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* 离线/后端不可达横幅：不依赖 app.css，确保页面壳先亮出来时也能看见提示 */
+  .backend-banner {
+    background: #FEF3C7;
+    color: #B45309;
+    border-bottom: 1px solid #F59E0B;
+    padding: 8px 16px;
+    font-weight: 600;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="backendBanner" class="backend-banner" role="alert" hidden>后端未连接：当前只显示离线页面壳，数据操作暂不可用。</div>
+  <header class="topbar">
+    <div class="brand" id="brand"><span class="brand-mark" aria-hidden="true">B</span>我的书架</div>
+    <div class="topbar-search"><input id="globalSearch" type="search" placeholder="搜书名 / 作者 / 标签…" autocomplete="off"></div>
+    <div class="topbar-actions">
+      <button class="btn-ghost" id="btnGatekeep" type="button" title="加书前先检查书架是否已有">加书检查</button>
+      <button class="btn-ghost" id="btnRefresh" title="重新扫描">刷新</button>
+      <button class="btn-ghost" id="btnSettings" title="设置">设置</button>
+    </div>
+  </header>
+
+  <div class="scan-strip" id="scanStrip">
+    <span class="scan-label">内容状态</span>
+    <button type="button" class="chip chip-verified" data-hs="verified" aria-pressed="false"><i class="dot v" aria-hidden="true"></i>已校验 <b>0</b></button>
+    <button type="button" class="chip chip-stale" data-hs="stale" aria-pressed="false"><i class="dot s" aria-hidden="true"></i>待重算 <b>0</b></button>
+    <button type="button" class="chip chip-unverified" data-hs="unverified" aria-pressed="false"><i class="dot" aria-hidden="true"></i>未校验 <b>0</b></button>
+    <button type="button" class="chip chip-notlocal" data-hs="not_local" aria-pressed="false"><i class="dot n" aria-hidden="true"></i>仅在线 <b>0</b></button>
+    <span class="scan-spacer"></span>
+    <span class="scan-msg" id="scanMsg">未扫描</span>
+  </div>
+
+  <nav class="viewtabs" id="viewtabs">
+    <button class="tab active" data-view="shelf">书架</button>
+    <button class="tab" data-view="folders">文件夹</button>
+    <button class="tab" data-view="duplicates">重复候选</button>
+    <button class="tab" data-view="history">操作历史</button>
+    <button class="tab" data-view="settings">设置</button>
+  </nav>
+
+  <main id="main">
+    <!-- 书架主视图 -->
+    <section class="view active" data-view="shelf">
+      <div class="shelf-layout">
+        <aside class="sidebar">
+          <div class="side-block">
+            <h3>阅读状态</h3>
+            <div id="statusCols" class="status-cols"></div>
+          </div>
+          <div class="side-block">
+            <h3>分类</h3>
+            <div id="categoryFilter" class="tag-cloud"></div>
+          </div>
+          <div class="side-block">
+            <h3>标签</h3>
+            <div id="tagFilter" class="tag-cloud"></div>
+          </div>
+          <div class="side-block">
+            <h3>阅读进度</h3>
+            <select id="progressFilter">
+              <option value="">全部</option>
+              <option value="0-0">未开始 (0%)</option>
+              <option value="1-49">在读 1–49%</option>
+              <option value="50-99">在读 50–99%</option>
+              <option value="100-100">已读完</option>
+            </select>
+          </div>
+        </aside>
+        <div class="booklist-pane">
+          <div class="list-head">
+            <h2>书单</h2>
+            <span class="muted" id="listCount">—</span>
+            <div class="view-switch" role="group" aria-label="书单显示方式">
+              <button class="vs-btn active" data-mode="grid" aria-pressed="true">卡片</button>
+              <button class="vs-btn" data-mode="list" aria-pressed="false">列表</button>
+            </div>
+            <button class="btn-primary btn-small" id="btnBind">首次绑定</button>
+          </div>
+          <p class="muted ledger-note" id="ledgerNote" hidden>副机模式：还没拿到主机账本，下面的状态/标签可能不全——但这不代表这些书「没有状态」。</p>
+          <div class="book-list-shell" id="bookListShell">
+            <div id="bookListHead" class="book-list-head" aria-hidden="true" hidden>
+              <span>书名</span><span>作者</span><span>状态</span><span>进度</span><span>内容校验</span><span>标签（含来源）</span><span>阅读产出</span>
+            </div>
+            <div id="bookList" class="book-grid"></div>
+          </div>
+          <div id="pager" class="pager"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 书详情 -->
+    <section class="view" data-view="detail">
+      <div id="detailBody"></div>
+    </section>
+
+    <!-- 文件夹视角 -->
+    <section class="view" data-view="folders">
+      <div class="page-head folder-head">
+        <h2>文件夹</h2>
+        <nav class="folder-breadcrumb" id="folderBreadcrumb" aria-label="文件夹导航">
+          <button type="button" class="btn-ghost btn-small" id="btnFolderToShelf">返回书架</button>
+        </nav>
+      </div>
+      <p class="muted folder-scope-note" id="folderScopeNote">文件夹视角显示全部书目，不随筛选变化</p>
+      <p class="muted folder-fallback-note" id="folderFallbackNote" hidden>按目录名分组（未取到书库根目录）</p>
+      <div id="folderGroups" class="folder-grid"></div>
+      <div id="folderBooksPane" hidden>
+        <div class="list-head folder-books-head">
+          <h3 id="folderSelectedTitle"></h3>
+          <span class="muted" id="folderSelectedCount">—</span>
+          <button type="button" class="btn-ghost btn-small" id="btnFolderBack">返回文件夹列表</button>
+        </div>
+        <div class="book-list-shell" id="folderBookListShell">
+          <div id="folderBookListHead" class="folder-book-list-head" aria-hidden="true" hidden>
+            <span>书名</span><span>作者</span><span>状态</span><span>进度</span><span>内容校验</span><span>标签（含来源）</span><span>阅读产出</span>
+          </div>
+          <div id="folderBookList" class="book-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 重复候选 -->
+    <section class="view" data-view="duplicates">
+      <div class="page-head"><h2>重复候选</h2><button class="btn-ghost" id="btnDupScan">重新查重</button></div>
+      <p class="muted">系统只出候选，确认权在你。选保留本后走 dry-run 预检，二次确认才删。</p>
+      <div id="dupList"></div>
+    </section>
+
+    <!-- 操作历史 -->
+    <section class="view" data-view="history">
+      <div class="page-head"><h2>操作历史</h2></div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="view" data-view="settings">
+      <div class="page-head"><h2>设置</h2></div>
+      <div id="settingsBody" class="settings-grid"></div>
+    </section>
+
+    <!-- 首次绑定引导 -->
+    <section class="view" data-view="bind">
+      <div class="page-head"><h2>首次绑定引导</h2><button class="btn-ghost" id="btnBindBack">返回书架</button></div>
+      <div id="bindBody"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="tipCard" class="tip-card" role="status" aria-live="polite" hidden></div>
+  <div id="modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h3 id="modalTitle">确认</h3>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modalCancel">取消</button>
+        <button class="btn-danger" id="modalOk">确认</button>
+      </div>
+    </div>
+  </div>
+  <div id="gatekeepModal" class="modal-backdrop" hidden>
+    <div class="modal-card gatekeep-card" role="dialog" aria-modal="true" aria-labelledby="gatekeepTitle">
+      <div class="gatekeep-head">
+        <h3 id="gatekeepTitle">加书检查</h3>
+        <button type="button" class="btn-ghost btn-small" id="btnGatekeepClose">关闭</button>
+      </div>
+      <p class="muted gatekeep-note">只查文件名与字节数，不读文件内容、不改动书库或账本。</p>
+      <form id="gatekeepForm" class="gatekeep-form">
+        <input id="gatekeepNameInput" type="text" maxlength="300" placeholder="输入文件名（含扩展名），例如：星河挽歌 - 林晚舟.epub" autocomplete="off">
+        <button type="submit" class="btn-primary" id="btnGatekeepCheck">检查</button>
+      </form>
+      <div id="gatekeepDropzone" class="gatekeep-dropzone" tabindex="0">
+        <div class="gatekeep-drop-text">把本地电子书文件拖到这里，或点下方按钮选择文件</div>
+        <label class="btn-ghost btn-small gatekeep-file-label" for="gatekeepFileInput">选择文件</label>
+        <input id="gatekeepFileInput" type="file" class="gatekeep-file-input">
+      </div>
+      <div id="gatekeepResult" class="gatekeep-result" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<script>window.__MOCK__ = new URLSearchParams(location.search).get('mock') === '1';</script>
+<script src="../tests/fixtures/mock-api/responses.js"></script>
+<script src="js/api.js"></script>
+<script src="js/presentation.js"></script>
+<script src="js/verify-jobs.js"></script>
+<script src="js/shelf-dialogs.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

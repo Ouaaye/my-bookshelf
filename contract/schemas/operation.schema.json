@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bookshelf.local/schemas/operation.schema.json",
+  "title": "Operation",
+  "description": "删除两段式：preview（dry-run）→ 确认票据 → execute（执行前复验 → 回收站 → 合并 → tombstone → 审计）。每批 ≤10，只走回收站，禁 fs.rm。",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/preview" },
+    { "$ref": "#/$defs/ticket" },
+    { "$ref": "#/$defs/audit" }
+  ],
+  "$defs": {
+    "preview": {
+      "type": "object",
+      "description": "POST /api/operations/delete/preview 的逐项结果",
+      "required": ["id", "path", "ok"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "path": { "type": "string" },
+        "size": { "type": "integer" },
+        "bytesLocal": { "type": "boolean" },
+        "hashState": { "enum": ["verified", "stale", "unverified", "not_local"] },
+        "ok": { "type": "boolean" },
+        "rejectCode": {
+          "enum": ["QUOTA_EXCEEDED", "OUT_OF_ROOT", "TARGET_MISSING", "HASH_CHANGED", "NOT_LOCAL", "BAD_REQUEST"],
+          "description": "ok:false 时的拒绝原因；配额超限必须预检拒绝，不弹窗挂死"
+        },
+        "mergePlan": {
+          "type": "object",
+          "description": "元数据迁移方案：victim 的 statusId/categoryIds/tags/readerBookId 合并进 keeper",
+          "properties": {
+            "keeperId": { "type": "string", "format": "uuid" },
+            "victimId": { "type": "string", "format": "uuid" },
+            "fields": { "type": "array", "items": { "enum": ["statusId", "categoryIds", "tags", "readerBookId"] } }
+          }
+        }
+      }
+    },
+    "ticket": {
+      "type": "object",
+      "description": "确认票据：短时有效，绑目标路径 + hash；重复提交同一操作 ID 不重放",
+      "required": ["ticketId", "targets", "expiresAt", "issuedAt"],
+      "properties": {
+        "ticketId": { "type": "string" },
+        "targets": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "required": ["id", "path", "hash"],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "path": { "type": "string" },
+              "hash": { "type": ["string", "null"], "description": "绑定时的 SHA-256；not_local 为 null，靠路径复验" },
+              "keeperId": { "type": ["string", "null"], "format": "uuid" }
+            }
+          }
+        },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "description": "审计日志条目，本地 ndjson，先写日志再改账本；UI「操作历史」页消费",
+      "required": ["operationId", "at", "kind", "stage", "result", "targets"],
+      "properties": {
+        "operationId": { "type": "string" },
+        "ticketId": { "type": "string", "description": "关联的删除确认票据；票据签发后的各阶段审计记录携带，便于按票据串联操作历史" },
+        "at": { "type": "string", "format": "date-time" },
+        "kind": { "enum": ["delete", "rename"] },
+        "stage": { "enum": ["preview", "ticket-issued", "recheck", "recycle", "merge", "ledger-write", "done", "failed"] },
+        "result": { "enum": ["ok", "rejected", "partial", "failed"] },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "pathBefore": { "type": "string", "description": "改名Undo 需记改名前后路径，人工可还原" },
+              "pathAfter": { "type": "string" },
+              "idBefore": { "type": "string" },
+              "idAfter": { "type": "string" },
+              "errorCode": { "type": "string" }
+            }
+          }
+        },
+        "confirmation": { "type": "string", "description": "确认依据：谁在何时确认的" },
+        "detail": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "bookId": "rb-003",
+  "title": "灯下尺规",
+  "author": "沈知白",
+  "readingStatus": "想阅读",
+  "noteCount": 2,
+  "progress": { "chapter": 1, "position": 100, "percent": 3 },
+  "notes": [
+    { "noteId": "n-003-1", "chapter": 1, "content": "理解不是接收，是重构", "kind": "highlight", "isDeleted": false, "createdAt": "2026-11-28T08:00:00Z" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "故意漏掉 rb-003《灯下尺规》——复刻真库 shelf-index.json 漏书的坑。书架必须以 books/*.json 为准，不能信这个索引。",
+  "books": [
+    { "bookId": "rb-001", "title": "星河挽歌" },
+    { "bookId": "rb-002", "title": "深空信标" }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bookshelf.local/schemas/book.schema.json",
+  "title": "Book",
+  "description": "扫描视图 + 账本合并后的完整书目。三个对象不混：这是账本里的书，不是扫描到的文件，也不是阅读器里的书。",
+  "type": "object",
+  "required": [
+    "id", "path", "size", "mtime", "ino", "contentHash", "hashState",
+    "bytesLocal", "format", "title", "author", "statusId", "categoryIds",
+    "tags", "readerBookId", "linkState", "linkEvidence", "openWith",
+    "_rev", "schemaVersion", "createdAt", "updatedAt"
+  ],
+  "properties": {
+    "id": { "type": "string", "format": "uuid", "description": "账本 UUID，主键。路径不是主键。" },
+    "path": { "type": "string", "description": "Book 根内的相对路径或绝对路径，必须在 BOOK_DIR 内" },
+    "size": { "type": "integer", "minimum": 0 },
+    "mtime": { "type": "string", "format": "date-time" },
+    "ino": { "type": "string", "description": "inode / 文件 ID，Windows 上取 file index" },
+    "contentHash": { "type": ["string", "null"], "description": "SHA-256；未算或未本地字节时为 null" },
+    "hashState": { "enum": ["verified", "stale", "unverified", "not_local"] },
+    "bytesLocal": { "type": "boolean", "description": "本地是否有完整字节。与 hashState 正交" },
+    "format": { "type": "string", "description": "只按扩展名判断，禁魔术字节嗅探" },
+    "title": { "type": ["string", "null"], "description": "猜不到留空，不编造" },
+    "author": { "type": ["string", "null"] },
+    "titleSource": { "enum": ["filename", "metadata", "manual"], "description": "manual 不可被自动流程覆盖" },
+    "statusId": { "type": ["string", "null"], "description": "指向 statuses[] 定义，非枚举常量" },
+    "suggestedStatus": { "type": ["string", "null"], "description": "状态导入建议，用户确认才落 statusId" },
+    "categoryIds": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "suggestedCategories": {
+      "type": "array",
+      "description": "AI / 文件夹建议，永不直接落 categoryIds",
+      "items": {
+        "type": "object",
+        "required": ["categoryId", "source"],
+        "properties": {
+          "categoryId": { "type": "string" },
+          "source": { "enum": ["folder", "ai"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "categoryProvenance": {
+      "type": "object",
+      "description": "{ categoryId: { source, at } }；manual 条目任何自动流程不许覆盖",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["source", "at"],
+        "properties": {
+          "source": { "enum": ["folder", "ai", "manual"] },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "readerBookId": { "type": ["string", "null"], "description": "bookId ↔ readerBookId 映射；只存映射与匹配结果" },
+    "linkState": { "enum": ["confirmed", "suggested", "ambiguous", "conflict", "unmatched"] },
+    "linkEvidence": {
+      "type": "object",
+      "description": "匹配证据：镜像 hash / 书名作者候选 / 用户确认",
+      "properties": {
+        "kind": { "enum": ["mirror-hash", "title-author", "user-confirmed", "none"] },
+        "action": { "enum": ["link", "unlink"], "description": "R036 人工决定；仅 user-confirmed 使用，unlink 保持明确解绑" },
+        "detail": { "type": "string" },
+        "at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "openWith": { "enum": ["reader", "weread-web"] },
+    "pageCount": { "type": "integer", "minimum": 0 },
+    "isbn": { "type": "string" },
+    "coverPath": { "type": "string" },
+    "rating": { "type": "number", "minimum": 0, "maximum": 5 },
+    "lastReadAt": { "type": "string", "format": "date-time" },
+    "progress": { "type": "number", "minimum": 0, "maximum": 100 },
+    "tombstone": { "type": "boolean", "description": "删除后保留，mergedInto 指向 keeper" },
+    "mergedInto": { "type": ["string", "null"], "format": "uuid" },
+    "_rev": { "type": "integer", "minimum": 1, "description": "乐观锁；不匹配返回 REV_CONFLICT" },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

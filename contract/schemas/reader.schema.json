@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bookshelf.local/schemas/reader.schema.json",
+  "title": "ReaderView",
+  "description": "阅读器只读视图。书架只读 database/books/*.json（不信 shelf-index.json）+ 可选 database/files/{bookId}.* 镜像做 hash 精确关联。绝不写回、绝不删。笔记不进账本也不进缓存，每次现读。",
+  "type": "object",
+  "required": ["bookId", "title", "author"],
+  "properties": {
+    "bookId": { "type": "string", "description": "阅读器书 ID，深链 ?book= 参数" },
+    "title": { "type": "string" },
+    "author": { "type": ["string", "null"] },
+    "readingStatus": { "type": ["string", "null"], "description": "阅读器侧状态，只作状态导入建议源" },
+    "progress": {
+      "type": "object",
+      "properties": {
+        "chapter": { "type": "integer", "description": "深链 ?ch= 参数" },
+        "position": { "type": ["integer", "null"] },
+        "percent": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "mirror": {
+      "type": "object",
+      "description": "可选原书镜像，存在时可与 Book 文件做 hash 精确关联（最强证据）",
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": ["string", "null"] },
+        "available": { "type": "boolean" }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "笔记/划线；过滤 isDeleted 自己数，不信 noteCount；不进账本不进缓存",
+      "items": {
+        "type": "object",
+        "required": ["noteId", "chapter", "content"],
+        "properties": {
+          "noteId": { "type": "string", "description": "深链 ?note= 参数" },
+          "chapter": { "type": "integer" },
+          "content": { "type": "string" },
+          "kind": { "enum": ["note", "highlight"] },
+          "isDeleted": { "type": "boolean", "default": false },
+          "createdAt": { "type": ["string", "null"], "format": "date-time" }
+        }
+      }
+    },
+    "noteCount": { "type": "integer", "description": "书架自己数的值，不信阅读器的 noteCount 字段" },
+    "integrity": {
+      "type": "object",
+      "description": "数据完整性：缺失 ≠ 不存在。显示「数据未备份/不完整」，不得显示「没有关联」",
+      "properties": {
+        "mirrorMissing": { "type": "boolean" },
+        "indexMissing": { "type": "boolean" },
+        "parseError": { "type": "boolean" },
+        "display": { "type": "string", "description": "完整 / 数据未备份 / 数据不完整" }
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+# 账本与真实数据 —— 绝不进 git（死鬼定的规矩：key 只存本地不上传）
+ledger.json
+ledger*.json
+*账本*.json
+.env
+.env.*
+*.key
+secrets.json
+
+# 反排除：契约 schema 是代码，必须进库（防上面 ledger*.json 误伤）
+!contract/schemas/*.schema.json
+
+# 真实书单 / 扫描结果缓存（可能含隐私路径）
+books-index.json
+scan-cache*.json
+*.db
+*.sqlite
+
+# Node 与构建产物
+node_modules/
+dist/
+build/
+out/
+*.log
+
+# Python 缓存（watch_handoff.py 产物）
+__pycache__/
+*.pyc
+
+# 状态与临时文件
+state/
+tmp/
+temp/
+.cache/
+# 沙箱数据统一放 .sandbox/；兼容忽略历史 .sandbox-* 产物
+.sandbox/
+.sandbox-*/
+
+# Playwright 产物（报告 / 失败截图 / trace）
+test-results/
+playwright-report/
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 工作记忆（本地，不进仓库）
+.workbuddy/

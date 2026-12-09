@@ -1,0 +1,11 @@
+{
+  "bookId": "rb-002",
+  "title": "深空信标",
+  "author": "陆星河",
+  "readingStatus": "阅读中",
+  "noteCount": 0,
+  "progress": { "chapter": 12, "position": 6789, "percent": 45 },
+  "notes": [
+    { "noteId": "n-002-1", "chapter": 5, "content": "静默法则伏笔", "kind": "note", "isDeleted": false, "createdAt": "2026-11-25T09:00:00Z" }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bookshelf.local/schemas/ledger.schema.json",
+  "title": "Ledger",
+  "description": "账本落本地 %APPDATA%\\MyBookShelf\\ledger\\，按书拆 JSON，不上 SQLite。OneDrive 只收只读快照。本文件描述单书文件与 _meta.json。",
+  "oneOf": [
+    { "$ref": "#/$defs/bookFile" },
+    { "$ref": "#/$defs/metaFile" },
+    { "$ref": "#/$defs/intentLog" }
+  ],
+  "$defs": {
+    "bookFile": {
+      "type": "object",
+      "description": "ledger/books/<uuid>.json，内容即 book.schema.json 的书目对象",
+      "required": ["id", "_rev", "schemaVersion"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "_rev": { "type": "integer", "minimum": 1 },
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "statusId": { "type": ["string", "null"] },
+        "categoryIds": { "type": "array", "items": { "type": "string" } },
+        "categoryProvenance": { "type": "object" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "title": { "type": ["string", "null"] },
+        "author": { "type": ["string", "null"] },
+        "titleSource": { "enum": ["filename", "metadata", "manual"] },
+        "readerBookId": { "type": ["string", "null"] },
+        "linkState": { "enum": ["confirmed", "suggested", "ambiguous", "conflict", "unmatched"] },
+        "linkEvidence": { "type": "object" },
+        "hashState": { "enum": ["verified", "stale", "unverified", "not_local"] },
+        "contentHash": { "type": ["string", "null"] },
+        "tombstone": { "type": "boolean" },
+        "mergedInto": { "type": ["string", "null"], "format": "uuid" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "metaFile": {
+      "type": "object",
+      "description": "ledger/_meta.json，记 schema 版本、设备名、角色、设备 ID。角色切换人工 checklist。",
+      "required": ["schemaVersion", "deviceId", "deviceName", "role"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "deviceId": { "type": "string", "description": "设备唯一标识" },
+        "deviceName": { "type": "string" },
+        "role": { "enum": ["primary", "secondary"], "description": "主机唯一写者；副机 readOnly 读快照" },
+        "lastSnapshotAt": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "intentLog": {
+      "type": "object",
+      "description": "账本意图日志，用于跨书操作（删除合并）恢复；崩溃残留 status:started 启动时标 unknown 提示核对",
+      "required": ["operationId", "kind", "status", "createdAt"],
+      "properties": {
+        "operationId": { "type": "string" },
+        "kind": { "enum": ["delete", "rename", "merge", "status-import"] },
+        "status": { "enum": ["started", "committed", "unknown"] },
+        "targets": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
